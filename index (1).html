@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conferência de peças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bancada de inspeção do almoxarifado: direta, legível de longe, sem enfeite.
+   IDEA: o gabarito de conferência: cada peça passa pela régua e recebe verde, vermelho ou amarelo.
+   PICTURE: a imagem/vídeo da peça com as marcações coloridas, grande, no topo.
+   COLOUR and TYPE: grafite e branco; verde ok, vermelho fora do lote, amarelo juntas; Manrope.
+   LAYOUT: imagem à esquerda, placar e lote à direita; empilha no tablet em pé e no celular. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111417);--ink:light-dark(#15181c,#eceef0);--mut:light-dark(#5b636c,#9aa3ad);--panel:light-dark(#f1f3f5,#1b1f24);--line:light-dark(#d9dde1,#2c3238);--ok:#1f9d55;--bad:#e0383e;--jn:#f2b705;--acc:#2f7df6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,2.5vw,32px) max(3vw,12px)}
+.wrap{max-width:1300px;margin:0 auto}
+h1{font-size:clamp(24px,3.5vw,34px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 14px;max-width:75ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;transition:box-shadow .15s}
+.stage.alert{box-shadow:0 0 0 6px var(--bad)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.view{overflow:auto;border-radius:8px;background:#0c0e10;max-height:74vh}
+#cv{display:block;max-width:100%;max-height:74vh;margin:0 auto;touch-action:manipulation}
+#cv.z{max-width:none;max-height:none}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;max-width:100%}
+.seg button{border:0;border-radius:0;flex:1 1 auto;justify-content:center;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.tabs{margin-bottom:12px}.tabs button{font-size:16px;font-weight:800;padding-inline:22px}
+button,.btn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;position:relative}
+.pri{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.side{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font-size:17px;margin:0 0 8px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.row output{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+select,input[type=text],input[type=number]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}
+.chk input{width:20px;height:20px}
+.score{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.sc{border-radius:12px;padding:10px 12px;color:#fff}
+.sc b{display:block;font-size:clamp(34px,6vw,56px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.sc span{font-size:13px;font-weight:600}
+.sc.ok{background:var(--ok)}.sc.bad{background:var(--bad)}.sc.jn{background:var(--jn);color:#15181c}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin:8px 0 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.log{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow:auto;font-size:14px}
+.log li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.log img{width:52px;height:52px;object-fit:contain;background:#0c0e10;border-radius:6px;flex:none}
+.log .t{font-weight:700}
+.msg{font-size:14px;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.msg:empty{display:none}
+.calf{display:flex;gap:8px;align-items:end;margin-top:8px}.calf label{margin-top:0}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.steps{margin:0;padding-left:20px;color:var(--mut);font-size:15px}.steps li{margin-bottom:6px}
+@media(max-width:600px){.bar button,.bar .btn{flex:1 1 auto;justify-content:center}.score{grid-template-columns:1fr 1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Conferência de peças (protótipo)</h1>
+  <p class="sub">Calibre com uma régua, ensine o lote (ex.: M8×16) e confira: cada peça é medida e marcada em <b style="color:var(--ok)">verde</b> se bate com o lote, <b style="color:var(--bad)">vermelho</b> se é diferente e <b style="color:#b98a00">amarelo</b> se veio grudada em outra.</p>
+
+  <div class="seg tabs" role="tablist">
+    <button data-tab="foto" class="on">Foto</button>
+    <button data-tab="esteira">Esteira (vídeo / câmera)</button>
+  </div>
+
+  <div class="grid">
+    <section class="stage" id="stage">
+      <div class="bar" id="barFoto">
+        <label class="btn pri" style="margin:0">Tirar foto<input type="file" id="fcap" accept="image/*" capture="environment"></label>
+        <label class="btn" style="margin:0">Escolher imagem<input type="file" id="file" accept="image/*"></label>
+        <button id="zin">Zoom +</button><button id="zout">Zoom −</button>
+      </div>
+      <div class="bar" id="barEst" hidden>
+        <label class="btn pri" style="margin:0">Gravar vídeo<input type="file" id="vcap" accept="video/*" capture="environment"></label>
+        <label class="btn" style="margin:0">Escolher vídeo<input type="file" id="vfile" accept="video/*"></label>
+        <button id="cam">Câmera ao vivo</button>
+        <button id="play" disabled>Pausar</button>
+        <select id="rate" style="width:auto" aria-label="Modo de análise do vídeo"><option value="precise">Vídeo: quadro a quadro (preciso)</option><option value="1">Vídeo: tempo real</option><option value=".5">Vídeo: tempo real 0,5×</option></select>
+        <button id="zero">Zerar contagem</button>
+      </div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Ferramenta">
+          <button data-mode="info" class="on">Ver medidas</button>
+          <button data-mode="cal">Calibrar com régua</button>
+          <button data-mode="roi">Delimitar área</button>
+        </div>
+      </div>
+      <p class="hint" id="modeHint" style="margin:0 0 8px"></p>
+      <div class="view"><canvas id="cv" width="10" height="10"></canvas></div>
+      <div class="calf" id="calForm" hidden>
+        <div style="flex:1"><label for="calMm">Distância real entre os dois pontos (mm)</label><input type="number" id="calMm" inputmode="decimal" min="1" step="0.5" value="100"></div>
+        <button class="pri" id="calOk">Salvar calibração</button><button id="calCancel">Cancelar</button>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--ok)"></i>do lote</span>
+        <span><i class="dot" style="background:var(--bad)"></i>diferente</span>
+        <span><i class="dot" style="background:var(--jn)"></i>grudadas</span>
+        <span><i class="dot" style="background:#9aa3ad"></i>sem lote ensinado</span>
+        <span id="src"></span>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <div class="score">
+          <div class="sc ok"><span>Do lote</span><b id="nOk">0</b></div>
+          <div class="sc bad"><span>Diferentes</span><b id="nBad">0</b></div>
+          <div class="sc jn"><span>Grudadas</span><b id="nJn">0</b></div>
+        </div>
+        <p class="hint" id="nTot"></p>
+      </div>
+
+      <div class="card">
+        <h2>Lote a conferir</h2>
+        <select id="prof"></select>
+        <dl class="kv" id="profKv"></dl>
+        <div class="row" style="margin-top:6px"><label for="tol" style="margin:0">Tolerância</label><output id="tolO"></output></div>
+        <input type="range" id="tol" min="3" max="25" value="8">
+        <label for="pname">Nome da peça para ensinar</label>
+        <input type="text" id="pname" placeholder="Ex.: Parafuso M8×16 sextavado inox">
+        <div class="bar" style="margin:10px 0 0">
+          <button class="pri" id="teach">Ensinar com esta foto</button>
+          <button id="delProf" disabled>Apagar lote</button>
+        </div>
+        <p class="hint" id="teachHint">Coloque só peças boas do lote, espalhadas, sem encostar. Quanto mais peças (10 a 20), melhor.</p>
+      </div>
+
+      <div class="card">
+        <h2>Ajustes</h2>
+        <div class="row"><label for="sens" style="margin-top:0">Sensibilidade</label><output id="sensO"></output></div>
+        <input type="range" id="sens" min="-50" max="50" value="0">
+        <label for="pol">As peças são</label>
+        <select id="pol"><option value="auto">Detectar sozinho</option><option value="light">Mais claras que o fundo</option><option value="dark">Mais escuras que o fundo</option></select>
+        <div id="estOpts" hidden>
+          <label for="dir">As peças andam</label>
+          <select id="dir"><option value="y">De cima para baixo (↓)</option><option value="-y">De baixo para cima (↑)</option><option value="x">Da esquerda para a direita (→)</option><option value="-x">Da direita para a esquerda (←)</option></select>
+          <div class="row"><label for="linePos">Posição da linha de contagem</label><output id="lineO"></output></div>
+          <input type="range" id="linePos" min="15" max="85" value="50">
+          <label class="chk" style="margin-top:10px"><input type="checkbox" id="beep" checked> Apitar quando passar peça diferente</label>
+        </div>
+        <label class="chk" style="margin-top:10px" id="surfL"><input type="checkbox" id="surf" checked> Ignorar o entorno da mesa (foto)</label>
+        <dl class="kv" id="calKv"></dl>
+      </div>
+
+      <div class="card">
+        <h2>Peças diferentes</h2>
+        <ul class="log" id="log"></ul>
+        <p class="hint" id="logEmpty">Nenhuma peça diferente até agora.</p>
+      </div>
+    </aside>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap card">
+  <h2>Roteiro de teste (sem a esteira)</h2>
+  <ol class="steps">
+    <li><b>Calibrar:</b> foto de cima com uma régua ou trena sobre o tapete. “Calibrar com régua”, toque em duas marcas (ex.: 0 e 100 mm) e digite a distância. Mantenha a mesma altura do celular nas próximas fotos.</li>
+    <li><b>Ensinar:</b> foto com 10 a 20 M8×16 deitados e espalhados. Escreva o nome e toque “Ensinar com esta foto”.</li>
+    <li><b>Conferir:</b> foto com M8×16 misturados com alguns M6×16. Os M6 devem ficar vermelhos. Toque numa peça para ver as medidas.</li>
+    <li><b>Esteira simulada:</b> grave um vídeo de cima, celular parado, empurrando as peças em fila sobre o tapete. Envie em “Esteira”: cada peça que cruza a linha é contada e conferida. Para vídeo gravado, deixe “quadro a quadro (preciso)”: demora um pouco mais, mas não pula nenhuma peça rápida. A calibração e o lote do vídeo são separados dos da foto (a câmera de vídeo enquadra diferente): calibre e ensine também no vídeo.</li>
+  </ol>
+  <p class="hint">Luz forte e difusa sobre a esteira deixa a imagem da peça rápida nítida: com pouca luz a câmera borra o movimento e a medida perde precisão.</p>
+  <p class="hint">Protótipo: medidas e lotes ficam guardados só neste navegador. “Tirar foto” e “Gravar vídeo” abrem a câmera do celular em qualquer lugar. A “Câmera ao vivo” (contagem em tempo real) só funciona com o protótipo publicado no endereço próprio (GitHub Pages).</p>
+</div></div>
+
+<video id="vid" playsinline muted hidden></video>
+<script>
+{
+// ===== motor de detecção =====
+function boxBlur(src,W,H,r){const t=new Float32Array(src.length),o=new Float32Array(src.length);
+  for(let y=0;y<H;y++){let s=0,c=0;const row=y*W;
+    for(let x=-r;x<W;x++){if(x+r<W){s+=src[row+x+r];c++}if(x-r-1>=0){s-=src[row+x-r-1];c--}if(x>=0)t[row+x]=s/c}}
+  for(let x=0;x<W;x++){let s=0,c=0;
+    for(let y=-r;y<H;y++){if(y+r<H){s+=t[(y+r)*W+x];c++}if(y-r-1>=0){s-=t[(y-r-1)*W+x];c--}if(y>=0)o[y*W+x]=s/c}}
+  return o}
+// filtro de máximo/mínimo em linha (van Herk / Gil-Werman), O(n)
+function line1D(get,set,n,r,mx){const k=2*r+1,N=n+2*r,pad=mx?-1e9:1e9,a=new Float32Array(N),g=new Float32Array(N),h=new Float32Array(N);
+  for(let i=0;i<N;i++){const j=i-r;a[i]=j>=0&&j<n?get(j):pad}
+  for(let i=0;i<N;i++)g[i]=i%k===0?a[i]:(mx?Math.max(g[i-1],a[i]):Math.min(g[i-1],a[i]));
+  for(let i=N-1;i>=0;i--)h[i]=(i%k===k-1||i===N-1)?a[i]:(mx?Math.max(h[i+1],a[i]):Math.min(h[i+1],a[i]));
+  for(let j=0;j<n;j++){const lo=j,hi=j+2*r;set(j,mx?Math.max(h[lo],g[hi]):Math.min(h[lo],g[hi]))}}
+function morph(src,W,H,r,mx){const t=new Float32Array(src.length),o=new Float32Array(src.length);
+  for(let y=0;y<H;y++){const b=y*W;line1D(j=>src[b+j],(j,v)=>t[b+j]=v,W,r,mx)}
+  for(let x=0;x<W;x++)line1D(j=>t[j*W+x],(j,v)=>o[j*W+x]=v,H,r,mx);
+  return o}
+function otsu(vals){const h=new Array(256).fill(0);let n=0;for(const v of vals){h[Math.max(0,Math.min(255,v|0))]++;n++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=-1,t=128;
+  for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];
+    const v=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(v>best){best=v;t=i}}return t}
+function label(m,W,H,val,conn8){const n=W*H,lab=new Int32Array(n),st=new Int32Array(n),comps=[];let L=0;
+  for(let p=0;p<n;p++){if(m[p]!==val||lab[p])continue;L++;let sp=0,a=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0,edge=false;st[sp++]=p;lab[p]=L;
+    while(sp){const q=st[--sp],x=q%W,y=(q-x)/W;a++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x===0||y===0||x===W-1||y===H-1)edge=true;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;if(!conn8&&dx&&dy)continue;
+        const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const r=yy*W+xx;
+        if(m[r]===val&&!lab[r]){lab[r]=L;st[sp++]=r}}}
+    comps.push({id:L,p,a,x:sx/a,y:sy/a,x0,x1,y0,y1,edge})}
+  return{lab,comps}}
+function distT(m,W,H){const n=W*H,d=new Float32Array(n),I=1e9;
+  for(let i=0;i<n;i++)d[i]=m[i]?I:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!d[i])continue;let v=d[i];
+    if(x>0)v=Math.min(v,d[i-1]+3);else v=Math.min(v,3);
+    if(y>0){v=Math.min(v,d[i-W]+3);if(x>0)v=Math.min(v,d[i-W-1]+4);if(x<W-1)v=Math.min(v,d[i-W+1]+4)}else v=Math.min(v,3);
+    d[i]=v}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(!d[i])continue;let v=d[i];
+    if(x<W-1)v=Math.min(v,d[i+1]+3);else v=Math.min(v,3);
+    if(y<H-1){v=Math.min(v,d[i+W]+3);if(x<W-1)v=Math.min(v,d[i+W+1]+4);if(x>0)v=Math.min(v,d[i+W-1]+4)}else v=Math.min(v,3);
+    d[i]=v}
+  for(let i=0;i<n;i++)d[i]/=3;return d}
+function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1]}
+
+
+// superfície principal (mesa/tapete/papel) onde as peças estão: maior região contínua de um mesmo tom.
+// Calculada em meia resolução. Só é usada se a borda dela for um contorno nítido (tapete x chão),
+// e não uma passagem suave de luz (canto mais escuro do mesmo papel).
+function surface(gf,Wf,Hf){
+  const s=2,W=Math.ceil(Wf/s),H=Math.ceil(Hf/s),n=W*H,g=new Float32Array(n),cnt=new Float32Array(n);
+  for(let y=0;y<Hf;y++)for(let x=0;x<Wf;x++){const k=((y/s)|0)*W+((x/s)|0);g[k]+=gf[y*Wf+x];cnt[k]++}
+  for(let k=0;k<n;k++)g[k]/=cnt[k];
+  const sv=[];for(let i=0;i<n;i+=2)sv.push(g[i]);const t=otsu(sv);
+  const rc=Math.max(2,Math.round(Math.max(W,H)/150));let best=null;
+  for(const cls of [0,1]){
+    let mf=new Float32Array(n);for(let i=0;i<n;i++)mf[i]=((g[i]>t)===(cls===1))?1:0;
+    mf=morph(morph(mf,W,H,rc,false),W,H,rc,true);
+    const mm=new Uint8Array(n);for(let i=0;i<n;i++)mm[i]=mf[i]>.5?1:0;
+    const L=label(mm,W,H,1,false);let big=null;for(const c of L.comps)if(!big||c.a>big.a)big=c;
+    if(big&&(!best||big.a>best.a))best={cls,lab:L.lab,id:big.id,a:big.a}}
+  if(!best)return null;
+  const itemsLight=best.cls===0;
+  if(best.a<n*.12)return{reg:null,itemsLight};
+  const reg=new Uint8Array(n);for(let i=0;i<n;i++)reg[i]=best.lab[i]===best.id?1:0;
+  const hl=label(reg,W,H,0,false),fill=new Uint8Array(hl.comps.length+1);for(const c of hl.comps)if(!c.edge)fill[c.id]=1;
+  for(let i=0;i<n;i++)if(!reg[i]&&fill[hl.lab[i]])reg[i]=1;
+  // nitidez do contorno
+  let a=0,nb=0,sharp=0;const d=Math.max(2,Math.round(rc/2));
+  for(let y=d;y<H-d;y++)for(let x=d;x<W-d;x++){const i=y*W+x;a+=reg[i];
+    if(!reg[i]||(reg[i-1]&&reg[i+1]&&reg[i-W]&&reg[i+W]))continue;nb++;
+    const gr=Math.abs(g[i+d]-g[i-d])+Math.abs(g[i+d*W]-g[i-d*W]);if(gr>15)sharp++}
+  if(a>n*.95||!nb||sharp/nb<.5)return{reg:null,itemsLight,sharp:nb?sharp/nb:0};
+  let rf=new Float32Array(n);for(let i=0;i<n;i++)rf[i]=reg[i];rf=morph(rf,W,H,rc,false);
+  const out=new Uint8Array(Wf*Hf);
+  for(let y=0;y<Hf;y++)for(let x=0;x<Wf;x++)out[y*Wf+x]=rf[((y/s)|0)*W+((x/s)|0)]>.5?1:0;
+  return{reg:out,itemsLight,sharp:sharp/nb}}
+
+// opt: {pol:'auto'|'dark'|'light', sens:-40..40, sep:0.6..1.8, minFrac, shape:'round'|'long', ref:{R,A}|null, roi:{x0,y0,x1,y1}|null}
+function countItems(gray,W,H,opt,Rguess){
+  const n=W*H,g=boxBlur(gray,W,H,1);
+  const S=opt.surf?surface(g,W,H):null,reg=S&&S.reg;
+  const inR=(x,y)=>(!opt.roi||(x>=opt.roi.x0&&x<=opt.roi.x1&&y>=opt.roi.y0&&y<=opt.roi.y1))&&(!reg||reg[y*W+x]===1);
+  // polaridade: fundo = borda da área analisada
+  let pol=opt.pol;
+  if(pol==='auto'&&S)pol=S.itemsLight?'light':'dark';
+  if(pol==='auto'){const mb=boxBlur(g,W,H,Math.round(Math.max(W,H)/8));let s3=0,s2=0,c=0;
+    for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){if(!inR(x,y))continue;const d=g[y*W+x]-mb[y*W+x];s2+=d*d;s3+=d*d*d;c++}
+    pol=s3<0?'dark':'light'}
+  const R0=opt.ref?opt.ref.R:Rguess;
+  const bgR=Math.round(Math.max(6,Math.min(Math.max(W,H)/5,R0?R0*3.2:Math.max(W,H)/10)));
+  // fundo estimado por fechamento/abertura morfológica (corrige luz desigual e sombras suaves)
+  // fundo calculado em resolução reduzida (é suave) para ficar rápido
+  const sc=Math.max(1,Math.floor(bgR/10)),Ws=Math.ceil(W/sc),Hs=Math.ceil(H/sc),gs=new Float32Array(Ws*Hs),cn=new Float32Array(Ws*Hs);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=((y/sc)|0)*Ws+((x/sc)|0);gs[k]+=g[y*W+x];cn[k]++}
+  for(let k=0;k<gs.length;k++)gs[k]/=cn[k];
+  const rs=Math.max(2,Math.round(bgR/sc));
+  let bs=pol==='dark'?morph(morph(gs,Ws,Hs,rs,true),Ws,Hs,rs,false):morph(morph(gs,Ws,Hs,rs,false),Ws,Hs,rs,true);
+  bs=boxBlur(bs,Ws,Hs,Math.max(1,rs>>2));
+  const bg=new Float32Array(n);
+  for(let y=0;y<H;y++){const fy=Math.min(Hs-1.001,Math.max(0,(y+.5)/sc-.5)),y0=fy|0,wy=fy-y0;
+    for(let x=0;x<W;x++){const fx=Math.min(Ws-1.001,Math.max(0,(x+.5)/sc-.5)),x0=fx|0,wx=fx-x0,i=y0*Ws+x0;
+      bg[y*W+x]=(bs[i]*(1-wx)+bs[i+1]*wx)*(1-wy)+(bs[i+Ws]*(1-wx)+bs[i+Ws+1]*wx)*wy}}
+  const f=new Float32Array(n);
+  for(let i=0;i<n;i++)f[i]=Math.max(0,pol==='dark'?bg[i]-g[i]:g[i]-bg[i]);
+  const fv=[];for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(inR(x,y))fv.push(f[y*W+x]);
+  let t=otsu(fv);t=Math.max(8,t*(1-opt.sens/100));
+  let m=new Uint8Array(n);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;m[i]=f[i]>t&&inR(x,y)?1:0}
+  // abertura 3x3 remove pontinhos
+  const er=new Uint8Array(n);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;er[i]=m[i]&&m[i-1]&&m[i+1]&&m[i-W]&&m[i+W]?1:0}
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;m[i]=er[i]||er[i-1]||er[i+1]||er[i-W]||er[i+W]?1:0}
+  // versão 'fechada' da máscara: emenda cortes pequenos (arruela de pressão, anel aberto) só para achar furos
+  let mc;{const rc=Math.max(2,Math.round(Math.max(W,H)/220)),mf=new Float32Array(n);for(let i=0;i<n;i++)mf[i]=m[i];
+   const cl=morph(morph(mf,W,H,rc,true),W,H,rc,false);mc=new Uint8Array(n);for(let i=0;i<n;i++)mc[i]=cl[i]>.5||m[i]?1:0}
+  // tapa furos redondos (porcas, arruelas, pontas de tubo), mas não os vãos entre peças encostadas
+  let fg=label(m,W,H,1,true);const Mest=median(fg.comps.filter(c=>c.a>=20).map(c=>c.a))||400;
+  const holes=[];
+  for(const mm of [m,mc]){
+    const bgl=label(mm,W,H,0,false),fill=new Uint8Array(bgl.comps.length+1);
+    for(const c of bgl.comps){if(c.edge)continue;const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1,fr=c.a/(bw*bh),asp=Math.max(bw,bh)/Math.min(bw,bh);
+      const rnd=fr>=.55&&asp<=1.8;
+      if(mm===mc&&c.a>=Mest*.02)holes.push({a:c.a,x:c.x,y:c.y,p:c.p,rnd});
+      if(c.a<Mest*.02||(rnd&&c.a<=Mest*3))fill[c.id]=1}
+    for(let i=0;i<n;i++)if(!mm[i]&&fill[bgl.lab[i]])m[i]=1}
+  fg=label(m,W,H,1,true);
+  // anel aberto: peça redonda com miolo vazio vira disco cheio (uma peça só)
+  {const cand=new Map();
+   for(const c of fg.comps){const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1;if(bw<8||bh<8)continue;
+     if(Math.max(bw,bh)/Math.min(bw,bh)>1.35)continue;if(c.a/(Math.PI/4*bw*bh)>.75)continue;
+     cand.set(c.id,{c,bw,bh,rx0:new Int32Array(bh).fill(1e9),rx1:new Int32Array(bh).fill(-1),cy0:new Int32Array(bw).fill(1e9),cy1:new Int32Array(bw).fill(-1)})}
+   if(cand.size){
+     for(let i=0;i<n;i++){const q=cand.get(fg.lab[i]);if(!q)continue;const x=i%W,y=(i-x)/W,ry=y-q.c.y0,cx=x-q.c.x0;
+       if(x<q.rx0[ry])q.rx0[ry]=x;if(x>q.rx1[ry])q.rx1[ry]=x;if(y<q.cy0[cx])q.cy0[cx]=y;if(y>q.cy1[cx])q.cy1[cx]=y}
+     for(const q of cand.values()){let fa=0;const {c,bw,bh}=q;
+       for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){const ry=y-c.y0,cx=x-c.x0;if(x>=q.rx0[ry]&&x<=q.rx1[ry]&&y>=q.cy0[cx]&&y<=q.cy1[cx])fa++}
+       const circ=fa/(Math.PI/4*bw*bh);if(circ<.85||circ>1.12||c.a/fa>.8)continue;
+       {const mx=(c.x0+c.x1)/2,my=(c.y0+c.y1)/2,rr=Math.min(bw,bh)*.22;let tot=0,emp=0;
+        for(let y=Math.round(my-rr);y<=my+rr;y++)for(let x=Math.round(mx-rr);x<=mx+rr;x++){if((x-mx)**2+(y-my)**2>rr*rr)continue;tot++;if(fg.lab[y*W+x]!==c.id)emp++}
+        if(emp<tot*.7)continue}
+       for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){const ry=y-c.y0,cx=x-c.x0;if(x>=q.rx0[ry]&&x<=q.rx1[ry]&&y>=q.cy0[cx]&&y<=q.cy1[cx])m[y*W+x]=1}}
+     fg=label(m,W,H,1,true)}}
+  const dt=distT(m,W,H);
+  const cmax=new Float32Array(fg.comps.length+1);
+  for(let i=0;i<n;i++){const l=fg.lab[i];if(l&&dt[i]>cmax[l])cmax[l]=dt[i]}
+  const big=fg.comps.filter(c=>c.a>=12);
+  let R=opt.ref?opt.ref.R:median(big.map(c=>cmax[c.id]))||5;
+  // picos da distância = centros das peças
+  const thrPk=R*.5,cand=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,v=dt[i];if(v<thrPk)continue;
+    if(v>=dt[i-1]&&v>=dt[i+1]&&v>=dt[i-W]&&v>=dt[i+W]&&v>=dt[i-W-1]&&v>=dt[i-W+1]&&v>=dt[i+W-1]&&v>=dt[i+W+1])cand.push(i)}
+  cand.sort((a,b)=>dt[b]-dt[a]);
+  const dmin=R*opt.sep,cs=Math.max(4,dmin),gw=Math.ceil(W/cs)+1,grid=new Map(),peaks=[];
+  for(const i of cand){const x=i%W,y=(i-x)/W,gx=Math.floor(x/cs),gy=Math.floor(y/cs);let ok=true;
+    for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1&&ok;b++){const L=grid.get((gy+a)*gw+gx+b);if(L)for(const p of L)if((p.x-x)**2+(p.y-y)**2<dmin*dmin){ok=false;break}}
+    if(!ok)continue;const p={x,y,l:fg.lab[i],v:dt[i]};peaks.push(p);const k=gy*gw+gx;(grid.get(k)||grid.set(k,[]).get(k)).push(p)}
+  const byC=new Map();for(const p of peaks)(byC.get(p.l)||byC.set(p.l,[]).get(p.l)).push(p);
+  // área típica de 1 peça
+  let A=opt.ref?opt.ref.A:median(big.filter(c=>(byC.get(c.id)||[]).length===1).map(c=>c.a));
+  if(!A)A=Math.PI*R*R*1.05;
+  // furos: arruela, porca e tubo têm um furo cada; peças sobrepostas continuam mostrando o próprio furo
+  const hBy=new Map();let useHoles=false;
+  if(opt.shape!=='long'){
+    const Ht=median(holes.filter(h=>h.rnd).map(h=>h.a));
+    if(Ht){const rc=Math.max(2,Math.round(Math.max(W,H)/220));
+      for(const h of holes){if(h.a<Ht*.3||h.a>Ht*3)continue;let l=fg.lab[h.p];
+        for(let k=1;!l&&k<=3*rc;k++){const q=h.p-k*W;if(q<0)break;l=fg.lab[q]}
+        if(l)(hBy.get(l)||hBy.set(l,[]).get(l)).push(h)}
+      let tot=0,wh=0;for(const c of fg.comps){if(c.a<A*opt.minFrac)continue;tot++;if(hBy.has(c.id))wh++}
+      useHoles=tot>0&&wh/tot>=.6}}
+  const marks=[];
+  for(const c of fg.comps){
+    if(c.a<A*opt.minFrac)continue;
+    if(reg&&c.edge)continue; // com superfície detectada, mancha na borda da foto é entorno
+    const ps=byC.get(c.id)||[];
+    if(opt.shape==='long'||!ps.length){const k=Math.max(1,Math.round(c.a/A));
+      if(k===1)marks.push({x:c.x,y:c.y});
+      else{const pts=ps.length>=k?ps.slice(0,k):null;
+        for(let j=0;j<k;j++){if(pts)marks.push({x:pts[j].x,y:pts[j].y});else{const an=j/k*Math.PI*2,r=Math.sqrt(c.a/Math.PI)*.5;marks.push({x:c.x+Math.cos(an)*r,y:c.y+Math.sin(an)*r})}}}
+      continue}
+    const cap=Math.max(1,Math.round(c.a/A*1.15+.25));
+    const hs=useHoles?(hBy.get(c.id)||[]):[];
+    if(hs.length){const k=Math.max(hs.length,Math.min(ps.length,cap)),pts=hs.map(h=>({x:h.x,y:h.y}));
+      for(const p of ps){if(pts.length>=k)break;if(pts.every(q=>(q.x-p.x)**2+(q.y-p.y)**2>(R*.9)**2))pts.push({x:p.x,y:p.y})}
+      pts.forEach(p=>marks.push(p));continue}
+    ps.slice(0,cap).forEach(p=>marks.push({x:p.x,y:p.y}));
+  }
+  return{marks,R,A,pol,reg,mask:m,lab:fg.lab,dt,t}}
+
+// ===== medição =====
+function measure(lab,W,H,opt){
+  const st=new Map(),n=W*H;
+  for(let i=0;i<n;i++){const l=lab[i];if(!l)continue;const x=i%W,y=(i-x)/W;let s=st.get(l);
+    if(!s){s={id:l,n:0,sx:0,sy:0,sxx:0,syy:0,sxy:0,x0:x,x1:x,y0:y,y1:y};st.set(l,s)}
+    s.n++;s.sx+=x;s.sy+=y;s.sxx+=x*x;s.syy+=y*y;s.sxy+=x*y;if(x<s.x0)s.x0=x;if(x>s.x1)s.x1=x;if(y<s.y0)s.y0=y;if(y>s.y1)s.y1=y}
+  const keep=new Map();
+  for(const s of st.values()){if(s.n<opt.minA||s.n>opt.maxA)continue;
+    const mx=s.sx/s.n,my=s.sy/s.n,cxx=s.sxx/s.n-mx*mx,cyy=s.syy/s.n-my*my,cxy=s.sxy/s.n-mx*my;
+    const an=.5*Math.atan2(2*cxy,cxx-cyy),c=Math.cos(an),si=Math.sin(an),off=Math.ceil(Math.hypot(s.x1-s.x0,s.y1-s.y0)/2)+3;
+    s.mx=mx;s.my=my;s.an=an;s.c=c;s.s=si;s.off=off;s.bmin=new Float32Array(2*off+1).fill(1e9);s.bmax=new Float32Array(2*off+1).fill(-1e9);
+    s.edge=s.x0<=opt.ex0||s.y0<=opt.ey0||s.x1>=opt.ex1||s.y1>=opt.ey1;keep.set(s.id,s)}
+  for(let i=0;i<n;i++){const s=keep.get(lab[i]);if(!s)continue;const x=i%W,y=(i-x)/W,dx=x-s.mx,dy=y-s.my;
+    const a=Math.round(dx*s.c+dy*s.s)+s.off,b=-dx*s.s+dy*s.c;if(a<0||a>=s.bmin.length)continue;
+    if(b<s.bmin[a])s.bmin[a]=b;if(b>s.bmax[a])s.bmax[a]=b}
+  const out=[];
+  for(const s of keep.values()){const w=[];let f=-1,l=-1;
+    for(let a=0;a<s.bmin.length;a++)if(s.bmax[a]>=s.bmin[a]){w.push(s.bmax[a]-s.bmin[a]+1);if(f<0)f=a;l=a}
+    if(!w.length)continue;const ws=w.slice().sort((p,q)=>p-q);
+    out.push({id:s.id,x:s.mx,y:s.my,an:s.an,A:s.n,L:l-f+1,Wmax:ws[Math.min(ws.length-1,Math.floor(ws.length*.92))],Wmed:ws[ws.length>>1],edge:s.edge,x0:s.x0,x1:s.x1,y0:s.y0,y1:s.y1})}
+  return out}
+function med(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1]}
+// unidades: perfil guarda medidas em mm (se calibrado) ou em pixel nativo da câmera
+function toUnit(m,u){return{L:m.L*u,Wmax:m.Wmax*u,Wmed:m.Wmed*u,A:m.A*u*u}}
+function classify(m,p,u,tol){
+  const v=toUnit(m,u),t=tol/100,r=v.A/p.A;
+  if(r>1.65)return{st:'jn',k:Math.max(2,Math.round(r)),v};
+  const bad=[],chk=(nm,a,b,tt)=>{if(Math.abs(a/b-1)>tt)bad.push(nm+' '+fmtU(a,p.unit)+' (lote '+fmtU(b,p.unit)+')')};
+  // comprimento é sempre conferido; peça compacta (porca) gira e varia mais, então tolera mais
+  const lg=p.L/p.Wmax>1.15;
+  chk('comprimento',v.L,p.L,lg?t:t+.08);chk('cabeça',v.Wmax,p.Wmax,lg?t:t+.08);
+  if(lg)chk('corpo',v.Wmed,p.Wmed,t*1.3);
+  if(!bad.length)chk('área',v.A,p.A,t*2.2);
+  return bad.length?{st:'bad',why:bad,v}:{st:'ok',v}}
+function fmtU(x,unit){return unit==='mm'?x.toFixed(1).replace('.',',')+' mm':Math.round(x)+' px'}
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true}),vid=$('vid'),stage=$('stage');
+const LS='confPecas_v1';
+let S={profiles:[],cal:{foto:null,video:null},active:-1,tol:8};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s)S=Object.assign(S,s)}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tab='foto',mode='info',drag=null,calPts=[],zoom=1,audio=null;
+const P={W:0,H:0,natW:0,natH:0,base:null,view:null,gray:null,roi:null,items:[],res:null,sel:null};
+const E={pq:.6,hm:true,runId:0,ghosts:[],anal:false,W:0,H:0,natW:0,natH:0,roi:null,items:[],tracks:[],nid:1,thr:null,pol:'light',frame:0,ok:0,bad:0,jn:0,teach:null,live:false,running:false,sel:null};
+const cur=()=>tab==='foto'?P:E;
+const srcK=()=>tab==='foto'?'foto':'video';
+function natS(){const c=cur();return Math.min(c.natW,c.natH)||1}
+function kNat(){const c=cur();return c.W/(c.natW||1)}
+function unitNow(){const c=S.cal[srcK()];
+  if(c)return{u:c.mmPerNat*c.natS/natS()/kNat(),unit:'mm'};
+  return{u:1000/natS()/kNat(),unit:'px'}}
+function prof(){return S.profiles[S.active]||null}
+function say(t){$('msg').textContent=t||''}
+
+// ===== foto =====
+function loadPhoto(url,name){
+  const im=new Image();
+  im.onload=()=>{P.natW=im.width;P.natH=im.height;const k=Math.min(1,1200/Math.max(im.width,im.height));
+    P.W=Math.round(im.width*k);P.H=Math.round(im.height*k);
+    const c=document.createElement('canvas');c.width=P.W;c.height=P.H;const x=c.getContext('2d');x.drawImage(im,0,0,P.W,P.H);
+    P.base=x.getImageData(0,0,P.W,P.H);const d=P.base.data;P.gray=new Float32Array(P.W*P.H);
+    for(let i=0,j=0;i<P.W*P.H;i++,j+=4)P.gray[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+    P.roi=null;P.sel=null;$('src').textContent=name;setZoom(1);analyzePhoto()};
+  im.onerror=()=>say('Não consegui abrir essa imagem.');im.src=url}
+function analyzePhoto(){
+  if(!P.gray)return;
+  P.res=countItems(P.gray,P.W,P.H,{pol:$('pol').value,sens:+$('sens').value,sep:1.3,minFrac:.3,shape:'long',surf:$('surf').checked,ref:null,roi:P.roi},0);
+  let it=measure(P.res.lab,P.W,P.H,{minA:Math.max(20,P.W*P.H*4e-5),maxA:P.W*P.H*.2,ex0:0,ey0:0,ex1:P.W-1,ey1:P.H-1});
+  const mA=med(it.map(i=>i.A));P.items=it.filter(i=>i.A>=mA*.2&&i.A<=mA*6);
+  P.view=new ImageData(new Uint8ClampedArray(P.base.data),P.W,P.H);
+  if(P.res.reg){const v=P.view.data,r=P.res.reg;for(let i=0,j=0;i<r.length;i++,j+=4)if(!r[i]){v[j]*=.35;v[j+1]*=.35;v[j+2]*=.35}}
+  classifyPhoto()}
+function classifyPhoto(){
+  const p=prof(),U=unitNow();let warn='';
+  for(const it of P.items){
+    if(it.edge)it.c={st:'edge'};
+    else if(!p)it.c={st:'none'};
+    else if(p.unit!==U.unit){it.c={st:'none'};warn=p.unit==='mm'?'Este lote foi ensinado com calibração em mm: calibre a régua neste modo para conferir.':'Este lote foi ensinado sem calibração e este modo está calibrado: ensine o lote de novo.'}
+    else it.c=classify(it,p,U.u,S.tol)}
+  if(warn)say(warn);
+  draw();score()}
+
+// ===== desenho =====
+const COL={ok:'#1f9d55',bad:'#e0383e',jn:'#f2b705',none:'#c9ced4',edge:'#6b737c',wait:'#ffffff'};
+function boxPath(it,pad){const c=Math.cos(it.an),s=Math.sin(it.an),l=it.L/2+pad,w=it.Wmax/2+pad;
+  ctx.beginPath();[[-l,-w],[l,-w],[l,w],[-l,w]].forEach(([a,b],i)=>{const x=it.x+a*c-b*s,y=it.y+a*s+b*c;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()}
+function draw(){
+  const C=cur();if(!C.W)return;
+  if(tab==='foto'){if(!P.view)return;cv.width=P.W;cv.height=P.H;ctx.putImageData(P.view,0,0)}
+  const lw=Math.max(2,C.W/400);
+  if(C.roi){const r=C.roi;ctx.save();ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.rect(0,0,C.W,C.H);ctx.rect(r.x0,r.y0,r.x1-r.x0,r.y1-r.y0);ctx.fill('evenodd');ctx.restore()}
+  if(tab==='esteira'){const L=lineGeom();ctx.save();ctx.lineWidth=lw*1.5;ctx.strokeStyle=E.teach?'#2f7df6':'#f2b705';ctx.setLineDash([lw*5,lw*3]);
+    ctx.beginPath();ctx.moveTo(L.x0,L.y0);ctx.lineTo(L.x1,L.y1);ctx.stroke();ctx.restore()}
+  for(const it of C.items){const st=it.c?it.c.st:'wait';boxPath(it,lw*1.5);ctx.lineWidth=it===C.sel?lw*2.2:lw;ctx.strokeStyle=COL[st]||'#fff';ctx.stroke();
+    if(st==='bad'||st==='jn'){ctx.fillStyle=st==='bad'?'rgba(224,56,62,.25)':'rgba(242,183,5,.25)';ctx.fill()}}
+  if(drag){ctx.save();ctx.setLineDash([lw*4,lw*3]);ctx.lineWidth=lw;ctx.strokeStyle='#f2b705';ctx.strokeRect(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));ctx.restore()}
+  if(calPts.length){ctx.save();ctx.strokeStyle='#2f7df6';ctx.fillStyle='#2f7df6';ctx.lineWidth=lw;
+    calPts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,lw*3,0,7);ctx.fill()});
+    if(calPts.length===2){ctx.beginPath();ctx.moveTo(calPts[0].x,calPts[0].y);ctx.lineTo(calPts[1].x,calPts[1].y);ctx.stroke()}ctx.restore()}}
+function score(){
+  let ok=0,bad=0,jn=0,ed=0;
+  if(tab==='foto'){for(const it of P.items){const s=it.c&&it.c.st;if(s==='ok')ok++;else if(s==='bad')bad++;else if(s==='jn')jn+=it.c.k;else if(s==='edge')ed++}
+    const none=P.items.filter(i=>i.c&&i.c.st==='none').length;
+    $('nTot').textContent=P.items.length?(none?none+' peças detectadas, sem lote para comparar.':'Total estimado: '+(ok+bad+jn)+' peças')+(ed?' · '+ed+' cortadas na borda da foto (não contadas)':''):'';
+    renderLog(P.items.filter(i=>i.c&&i.c.st==='bad').map(i=>({why:i.c.why,img:null})))}
+  else{ok=E.ok;bad=E.bad;jn=E.jn;$('nTot').textContent=(E.teach?'Ensinando: '+E.teach.ms.length+' de '+E.teach.n+' peças · ':'')+'Total que cruzou a linha: '+(ok+bad+jn)}
+  $('nOk').textContent=ok;$('nBad').textContent=bad;$('nJn').textContent=jn}
+let elog=[];
+function renderLog(list){
+  const L=tab==='foto'?list:elog;
+  $('log').innerHTML=L.slice(-30).reverse().map(e=>`<li>${e.img?`<img src="${e.img}" alt="">`:''}<div><span class="t">${esc(e.t||'Peça diferente')}</span><br>${esc(e.why.join(' · '))}</div></li>`).join('');
+  $('logEmpty').hidden=L.length>0}
+
+// ===== lote =====
+function buildProfile(ms,unit,name){
+  const mA=med(ms.map(m=>m.A)),g=ms.filter(m=>m.A>mA*.65&&m.A<mA*1.35);
+  if(g.length<3)return null;
+  const p={name,unit,src:srcK(),n:g.length,L:med(g.map(m=>m.L)),Wmax:med(g.map(m=>m.Wmax)),Wmed:med(g.map(m=>m.Wmed)),A:med(g.map(m=>m.A))};
+  p.long=p.L/p.Wmax>1.15;return p}
+function addProfile(p){S.profiles.push(p);S.active=S.profiles.length-1;save();renderProf()}
+function renderProf(){
+  $('prof').innerHTML='<option value="-1">— nenhum lote —</option>'+S.profiles.map((p,i)=>`<option value="${i}">${esc(p.name)} (${p.src==='foto'?'foto':'vídeo'}, ${p.unit})</option>`).join('');
+  $('prof').value=String(S.active);const p=prof();$('delProf').disabled=!p;
+  $('profKv').innerHTML=p?[['Comprimento',fmtU(p.L,p.unit)],['Cabeça / maior largura',fmtU(p.Wmax,p.unit)],['Corpo',fmtU(p.Wmed,p.unit)],['Área',p.unit==='mm'?Math.round(p.A)+' mm²':Math.round(p.A)+' px²'],['Formato',p.long?'comprido':'compacto'],['Ensinado com',p.n+' peças']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join(''):'';
+  $('tol').value=S.tol;$('tolO').textContent='± '+S.tol+'%';
+  renderCal()}
+function renderCal(){const f=S.cal.foto,v=S.cal.video,t=c=>c?'calibrada ('+(c.mmPerNat).toFixed(3).replace('.',',')+' mm/pixel da câmera)':'sem calibração (medidas em px)';
+  $('calKv').innerHTML=`<dt>Foto</dt><dd>${t(f)}</dd><dt>Vídeo</dt><dd>${t(v)}</dd>`}
+$('prof').addEventListener('change',e=>{S.active=+e.target.value;save();renderProf();if(tab==='foto')classifyPhoto()});
+$('tol').addEventListener('input',e=>{S.tol=+e.target.value;$('tolO').textContent='± '+S.tol+'%';save();if(tab==='foto')classifyPhoto()});
+let delArm=false;
+$('delProf').addEventListener('click',()=>{if(!prof())return;
+  if(!delArm){delArm=true;$('delProf').textContent='Confirmar';setTimeout(()=>{delArm=false;$('delProf').textContent='Apagar lote'},4000);return}
+  delArm=false;$('delProf').textContent='Apagar lote';S.profiles.splice(S.active,1);S.active=S.profiles.length-1;save();renderProf();if(tab==='foto')classifyPhoto()});
+$('teach').addEventListener('click',()=>{
+  const name=$('pname').value.trim()||('Peça '+(S.profiles.length+1)),U=unitNow();
+  if(tab==='foto'){
+    if(!P.items.length){say('Envie primeiro uma foto com as peças boas do lote.');return}
+    const ms=P.items.filter(i=>!i.edge).map(i=>toUnit(i,U.u)),p=buildProfile(ms,U.unit,name);
+    if(!p){say('Preciso de pelo menos 3 peças parecidas e separadas na foto para ensinar.');return}
+    addProfile(p);$('pname').value='';say('Lote “'+name+'” ensinado com '+p.n+' peças'+(U.unit==='px'?'. Sem calibração: as medidas estão em pixels; calibre a régua para ver em mm.':'.'));classifyPhoto()}
+  else{
+    if(E.teach){E.teach=null;$('teach').textContent='Ensinar com as próximas 15 peças';say('Ensino cancelado.');score();return}
+    E.teach={n:15,ms:[],name,unit:U.unit};$('teach').textContent='Cancelar ensino';say('Passe 15 peças boas do lote pela linha (azul). Elas não entram na contagem.');score()}});
+
+// ===== esteira =====
+function lineGeom(){const r=E.roi||{x0:0,y0:0,x1:E.W-1,y1:E.H-1},f=+$('linePos').value/100,d=$('dir').value;
+  if(d.endsWith('y')){const y=r.y0+(r.y1-r.y0)*(d==='y'?f:1-f);return{ax:'y',v:y,sg:d==='y'?1:-1,x0:r.x0,x1:r.x1,y0:y,y1:y}}
+  const x=r.x0+(r.x1-r.x0)*(d==='x'?f:1-f);return{ax:'x',v:x,sg:d==='x'?1:-1,x0:x,x1:x,y0:r.y0,y1:r.y1}}
+// coordenadas no sentido da esteira: a = ao longo do movimento (cresce rio abaixo), p = transversal
+const AL=(o,L)=>(L.ax==='y'?o.y:o.x)*L.sg,PE=(o,L)=>L.ax==='y'?o.x:o.y;
+function ensureAudio(){try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch(e){audio=null}}
+function beep(){if(!$('beep').checked||!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.type='square';g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.18)}catch(e){}}
+function flash(){stage.classList.add('alert');clearTimeout(flash.t);flash.t=setTimeout(()=>stage.classList.remove('alert'),350)}
+function thumb(it){const pad=Math.max(it.x1-it.x0,it.y1-it.y0)*.3+6,x=Math.max(0,it.x0-pad),y=Math.max(0,it.y0-pad),w=Math.min(E.W-x,it.x1-it.x0+2*pad),h=Math.min(E.H-y,it.y1-it.y0+2*pad);
+  const c=document.createElement('canvas'),k=104/Math.max(w,h);c.width=Math.max(1,w*k);c.height=Math.max(1,h*k);c.getContext('2d').drawImage(cv,x,y,w,h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+function summary(){return E.ok+' do lote, '+E.bad+' diferentes, '+E.jn+' em grupos grudados'}
+vid.addEventListener('ended',()=>{if(tab!=='esteira'||E.anal)return;E.running=false;$('play').textContent='Repetir';say('Vídeo terminou: '+summary()+'.')});
+function resetTracks(){E.tracks=[];E.ghosts=[];E.thr=null;E.frame=0;E.items=[]}
+function onVideoReady(name,live){
+  E.natW=vid.videoWidth;E.natH=vid.videoHeight;const k=Math.min(1,640/Math.max(E.natW,E.natH));
+  E.W=Math.round(E.natW*k);E.H=Math.round(E.natH*k);cv.width=E.W;cv.height=E.H;E.live=live;
+  resetTracks();$('src').textContent=name;$('play').disabled=false;setZoom(1);
+  if(!live&&$('rate').value==='precise'){vid.pause();analyzeAll();return}
+  $('play').textContent='Pausar';E.running=true;loop()}
+function loop(){
+  if(!E.running||tab!=='esteira')return;
+  if(vid.ended){E.running=false;$('play').textContent='Repetir';say('Vídeo terminou: '+summary()+'.');return}
+  const go=()=>{if(!vid.paused)step();loop()};
+  if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(go);else requestAnimationFrame(go)}
+// modo preciso: percorre o vídeo quadro a quadro, sem pular nenhum (o celular não precisa acompanhar a velocidade)
+function seekTo(t){return new Promise(res=>{let done=false;const f=()=>{if(done)return;done=true;vid.removeEventListener('seeked',f);res()};vid.addEventListener('seeked',f);vid.currentTime=t;setTimeout(f,1500)})}
+async function analyzeAll(){
+  const id=++E.runId;E.anal=true;E.running=false;$('play').textContent='Parar análise';const dt=1/30,dur=vid.duration||0;let i=0;
+  for(let t=0;t<dur&&E.anal&&id===E.runId&&tab==='esteira';t+=dt,i++){await seekTo(t);if(id!==E.runId)return;step();if(i%15===0)say('Analisando quadro a quadro… '+Math.round(t/dur*100)+'%')}
+  if(id!==E.runId)return;
+  const fim=E.anal;E.anal=false;$('play').textContent='Repetir';
+  if(fim)say('Vídeo analisado quadro a quadro: '+summary()+'.')}
+function calcThr(g,r){
+  const v=[];for(let y=r.y0;y<=r.y1;y+=3)for(let x=r.x0;x<=r.x1;x+=3)v.push(g[y*E.W+x]);
+  const m=med(v);let hi=0,lo=0;for(const a of v){if(a>m+30)hi++;else if(a<m-30)lo++}
+  let pol=$('pol').value;if(pol==='auto')pol=hi+lo>v.length*.003?(hi>=lo?'light':'dark'):E.pol;E.pol=pol;
+  E.bgm=m;const t0=otsu(v),minC=Math.max(6,Math.min(70,24-(+$('sens').value)*.4));
+  // peça borrada fica mais apagada: o corte nunca passa de 60% do caminho entre fundo e peça
+  const top=pol==='light'?Math.max(t0,m+minC):Math.min(t0,m-minC);
+  return pol==='light'?Math.min(top,m+Math.max(minC,(t0-m)*.6)):Math.max(top,m-Math.max(minC,(m-t0)*.6))}
+// fecha frestas de 1 a 2 px (rosca escura, reflexo) para o parafuso não virar dois pedaços
+function closeMask(m,W,H,r,it){let a=m,b=new Uint8Array(m.length);
+  for(let k=0;k<it;k++){b.fill(0);for(let y=Math.max(1,r.y0);y<=Math.min(H-2,r.y1);y++)for(let x=Math.max(1,r.x0);x<=Math.min(W-2,r.x1);x++){const i=y*W+x;b[i]=a[i]|a[i-1]|a[i+1]|a[i-W]|a[i+W]}const t=a;a=b;b=t}
+  for(let k=0;k<it;k++){b.fill(0);for(let y=Math.max(1,r.y0);y<=Math.min(H-2,r.y1);y++)for(let x=Math.max(1,r.x0);x<=Math.min(W-2,r.x1);x++){const i=y*W+x;b[i]=a[i]&a[i-1]&a[i+1]&a[i-W]&a[i+W]}const t=a;a=b;b=t}
+  return a}
+function step(){
+  ctx.drawImage(vid,0,0,E.W,E.H);
+  const W=E.W,H=E.H,n=W*H,d=ctx.getImageData(0,0,W,H).data,g=new Float32Array(n);
+  for(let i=0,j=0;i<n;i++,j+=4)g[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+  const r=E.roi||{x0:0,y0:0,x1:W-1,y1:H-1};
+  if(!E.thr||E.frame%15===0)E.thr=calcThr(g,r);E.frame++;
+  const t=E.thr,lt=E.pol==='light';let m=new Uint8Array(n);
+  for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++){const i=y*W+x;m[i]=(lt?g[i]>t:g[i]<t)?1:0}
+  m=closeMask(m,W,H,r,2);
+  const bgl=label(m,W,H,0,false),fill=new Uint8Array(bgl.comps.length+1),roiA=(r.x1-r.x0+1)*(r.y1-r.y0+1);
+  for(const c of bgl.comps)if(!c.edge&&c.a<roiA*.05&&c.x0>r.x0&&c.y0>r.y0&&c.x1<r.x1&&c.y1<r.y1)fill[c.id]=1;
+  for(let i=0;i<n;i++)if(!m[i]&&fill[bgl.lab[i]])m[i]=1;
+  const fg=label(m,W,H,1,true);
+  // medida a meia altura: cada peça é recortada no meio do caminho entre o fundo e o brilho dela.
+  // Assim o borrão de movimento e a sombra suave não aumentam a medida (peça rápida mede igual à lenta).
+  const nl=fg.comps.length+1,hist=new Uint32Array(nl*64);
+  for(let i=0;i<n;i++){const l=fg.lab[i];if(l)hist[l*64+(g[i]>>2)]++}
+  const cut=new Float32Array(nl);
+  for(const c of fg.comps){const q=Math.floor(c.a*(lt?E.pq:1-E.pq));let s=0,b=0;for(;b<64;b++){s+=hist[c.id*64+b];if(s>q)break}
+    const pk=b*4+2;cut[c.id]=lt?Math.max(t,(E.bgm+pk)/2):Math.min(t,(E.bgm+pk)/2)}
+  const lab2=new Int32Array(n);
+  for(let i=0;i<n;i++){const l=fg.lab[i];if(l&&(!E.hm||(lt?g[i]>=cut[l]:g[i]<=cut[l])))lab2[i]=l}
+  E.items=measure(lab2,W,H,{minA:Math.max(12,roiA*1.2e-4),maxA:roiA*.25,ex0:r.x0+1,ey0:r.y0+1,ex1:r.x1-1,ey1:r.y1-1});
+  // descarta farelos muito menores que a peça do lote
+  const p=prof(),U=unitNow();if(p&&p.unit===U.unit){const aMin=p.A/(U.u*U.u)*.18;E.items=E.items.filter(i=>i.A>=aMin)}
+  track();draw();score()}
+function track(){
+  const L=lineGeom(),D=Math.max(E.W,E.H),lineA=L.v*L.sg,pairs=[];
+  E.tracks.forEach(t=>t.hit=false);
+  // associação: a peça só anda no sentido da esteira (aceita recuo pequeno da mão) e quase não anda de lado
+  E.items.forEach((it,i)=>{const a=AL(it,L),p=PE(it,L);E.tracks.forEach((t,j)=>{
+    const pa=t.a+t.v*(t.miss+1),da=a-pa,dp=Math.abs(p-t.p);
+    if(dp>D*.1||da<-D*.12-Math.abs(t.v)||da>D*.12+Math.abs(t.v)*1.5)return;
+    pairs.push([dp*2+Math.abs(da),i,j])})});
+  pairs.sort((x,y)=>x[0]-y[0]);const ui=new Set(),ut=new Set();
+  for(const [,i,j] of pairs){if(ui.has(i)||ut.has(j))continue;ui.add(i);ut.add(j);const it=E.items[i],t=E.tracks[j],a=AL(it,L);
+    const vNew=(a-t.a)/(t.miss+1);t.v=t.n>1?t.v*.6+vNew*.4:vNew;t.n++;
+    t.hit=true;t.miss=0;if(!it.edge){t.ms.push(it);if(t.ms.length>9)t.ms.shift()}
+    if(!t.done&&t.minA<lineA&&a>=lineA){if(it.edge)t.pend=true;else{t.done=true;t.c=crossed(t,it)}}
+    else if(t.pend&&!t.done&&!it.edge){t.done=true;t.c=crossed(t,it)}
+    t.a=a;t.p=PE(it,L);t.minA=Math.min(t.minA,a);t.x=it.x;t.y=it.y;it.c=t.done?t.c:null}
+  E.items.forEach((it,i)=>{if(ui.has(i))return;const a=AL(it,L),p=PE(it,L);
+    const t={a,p,v:0,n:1,minA:a,x:it.x,y:it.y,ms:it.edge?[]:[it],miss:0,hit:true,done:false};
+    // nasceu logo depois da linha, onde uma peça contada acabou de sumir: é a mesma peça
+    const gh=E.ghosts.find(gq=>Math.abs(p-gq.p)<D*.08&&Math.abs(a-(gq.a+gq.v*(E.frame-gq.f)))<D*.15+Math.abs(gq.v)*2);
+    if(gh){t.done=true;t.c=gh.c;t.v=gh.v;t.n=2}
+    E.tracks.push(t);it.c=t.done?t.c:null});
+  E.tracks=E.tracks.filter(t=>{if(t.hit)return true;t.miss++;
+    if(t.miss<12)return true;
+    if(t.done)E.ghosts.push({a:t.a+t.v*t.miss,p:t.p,v:t.v,c:t.c,f:E.frame});return false});
+  E.ghosts=E.ghosts.filter(gq=>E.frame-gq.f<30)}
+function crossed(t,it){
+  const ms=t.ms.length?t.ms:[it],m={L:med(ms.map(a=>a.L)),Wmax:med(ms.map(a=>a.Wmax)),Wmed:med(ms.map(a=>a.Wmed)),A:med(ms.map(a=>a.A))},U=unitNow();
+  if(E.teach){E.teach.ms.push(toUnit(m,U.u));
+    if(E.teach.ms.length>=E.teach.n){const p=buildProfile(E.teach.ms,E.teach.unit,E.teach.name);E.teach=null;$('teach').textContent='Ensinar com as próximas 15 peças';
+      if(p){addProfile(p);$('pname').value='';say('Lote “'+p.name+'” ensinado com '+p.n+' peças. Zere a contagem e passe o lote para conferir.')}else say('As peças variaram demais para ensinar. Tente de novo com peças separadas.')}
+    return{st:'none'}}
+  const p=prof();
+  if(!p){E.ok++;return{st:'none'}}
+  if(p.unit!==U.unit){E.ok++;say('O lote ativo usa outra unidade: calibre (ou ensine) no modo vídeo.');return{st:'none'}}
+  const c=classify(m,p,U.u,S.tol);
+  if(c.st==='ok')E.ok++;else if(c.st==='jn'){E.jn+=c.k;elog.push({t:c.k+' peças grudadas',why:['conferir na mão'],img:thumb(it)});renderLog()}
+  else{E.bad++;beep();flash();elog.push({t:'Peça diferente',why:c.why,img:thumb(it)});renderLog()}
+  return c}
+
+// ===== interação na imagem =====
+const HINT={info:'Toque numa peça para ver as medidas dela.',cal:'Toque em duas marcas da régua (ex.: 0 e 100 mm) e digite a distância real.',roi:'Arraste um retângulo sobre a área das peças (na esteira: só a faixa da correia).'};
+function setMode(m){mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$('modeHint').textContent=HINT[m];
+  calPts=[];$('calForm').hidden=true;cv.style.touchAction=m==='roi'?'none':'manipulation';draw()}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+const pt=e=>{const r=cv.getBoundingClientRect(),C=cur();return{x:Math.max(0,Math.min(C.W-1,(e.clientX-r.left)*C.W/r.width)),y:Math.max(0,Math.min(C.H-1,(e.clientY-r.top)*C.H/r.height))}};
+cv.addEventListener('pointerdown',e=>{if(mode!=='roi'||!cur().W)return;const p=pt(e);drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);drag.x1=p.x;drag.y1=p.y;if(tab==='foto'||vid.paused)draw()});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;const C=cur();
+  const r={x0:Math.round(Math.min(d.x0,d.x1)),y0:Math.round(Math.min(d.y0,d.y1)),x1:Math.round(Math.max(d.x0,d.x1)),y1:Math.round(Math.max(d.y0,d.y1))};
+  if(r.x1-r.x0>20&&r.y1-r.y0>20){C.roi=r;if(tab==='foto')analyzePhoto();else{E.thr=null;E.tracks=[]}}setMode('info')});
+cv.addEventListener('click',e=>{const C=cur();if(!C.W||mode==='roi')return;const p=pt(e);
+  if(mode==='cal'){if(calPts.length>=2)calPts=[];calPts.push(p);if(calPts.length===2){$('calForm').hidden=false;$('calMm').focus()}draw();return}
+  let best=null,bd=1e18;for(const it of C.items){const dd=(it.x-p.x)**2+(it.y-p.y)**2;if(dd<bd&&p.x>=it.x0-8&&p.x<=it.x1+8&&p.y>=it.y0-8&&p.y<=it.y1+8){bd=dd;best=it}}
+  C.sel=best;if(!best){say('');draw();return}
+  const U=unitNow(),v=toUnit(best,U.u),st=best.c?best.c.st:'';
+  say('Comprimento '+fmtU(v.L,U.unit)+' · Cabeça/maior largura '+fmtU(v.Wmax,U.unit)+' · Corpo '+fmtU(v.Wmed,U.unit)+(st==='ok'?' · bate com o lote':st==='bad'?' · DIFERENTE: '+best.c.why.join('; '):st==='jn'?' · parecem '+best.c.k+' peças grudadas':st==='edge'?' · cortada na borda da foto':''));
+  draw()});
+$('calOk').addEventListener('click',()=>{const mm=parseFloat(String($('calMm').value).replace(',','.'));
+  if(!(mm>0)||calPts.length<2){say('Digite a distância em mm.');return}
+  const d=Math.hypot(calPts[1].x-calPts[0].x,calPts[1].y-calPts[0].y);if(d<10){say('Os pontos estão muito próximos. Use marcas mais distantes na régua.');return}
+  S.cal[srcK()]={mmPerNat:mm/d*kNat(),natS:natS()};save();renderCal();setMode('info');
+  say('Calibrado: '+(d/mm).toFixed(1).replace('.',',')+' pixels por mm nesta imagem. Mantenha a mesma altura da câmera.');if(tab==='foto')classifyPhoto()});
+$('calCancel').addEventListener('click',()=>setMode('info'));
+
+// ===== controles =====
+function setZoom(z){zoom=Math.min(4,Math.max(1,z));cv.classList.toggle('z',zoom>1);cv.style.width=zoom>1?(cv.parentElement.clientWidth*zoom)+'px':''}
+$('zin').addEventListener('click',()=>setZoom(zoom+.5));$('zout').addEventListener('click',()=>setZoom(zoom-.5));
+['file','fcap'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files[0];if(f)loadPhoto(URL.createObjectURL(f),f.name||'Foto da câmera');e.target.value=''}));
+['vfile','vcap'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;E.runId++;E.anal=false;E.running=false;ensureAudio();stopCam();vid.src=URL.createObjectURL(f);vid.playbackRate=$('rate').value==='precise'?1:+$('rate').value;
+  vid.onloadedmetadata=()=>{vid.play().then(()=>onVideoReady(f.name||'Vídeo da câmera',false)).catch(()=>say('Não consegui tocar esse vídeo neste navegador.'))};e.target.value=''}));
+function stopCam(){if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}}
+$('cam').addEventListener('click',async()=>{ensureAudio();
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('A câmera está bloqueada porque a página foi aberta como arquivo (endereço content:// ou file://). O navegador só libera a câmera em endereço https://. Publique o index.html no GitHub Pages e abra pelo endereço https://SEU-USUARIO.github.io/contador/.');return}
+  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.removeAttribute('src');vid.srcObject=st;await vid.play();onVideoReady('Câmera ao vivo',true)}
+  catch(e){say('A câmera ao vivo é bloqueada dentro do Claude. Use “Gravar vídeo”: grave as peças passando e o contador confere o vídeo. A câmera ao vivo funciona quando o protótipo estiver publicado no GitHub Pages.')}});
+$('play').addEventListener('click',()=>{ensureAudio();if(!E.W)return;
+  if(E.anal){E.anal=false;$('play').textContent='Repetir';say('Análise interrompida: '+summary()+'.');return}
+  if($('play').textContent==='Repetir'){resetTracks();if(!E.live&&$('rate').value==='precise'){analyzeAll();return}vid.currentTime=0;vid.play();$('play').textContent='Pausar';E.running=true;loop();return}
+  if(vid.paused){vid.play();$('play').textContent='Pausar';if(!E.running){E.running=true;loop()}}else{vid.pause();$('play').textContent='Continuar'}});
+$('rate').addEventListener('change',()=>{if($('rate').value!=='precise')vid.playbackRate=+$('rate').value});
+$('zero').addEventListener('click',()=>{E.ok=E.bad=E.jn=0;elog=[];E.tracks=[];E.ghosts=[];renderLog();score();say('Contagem zerada.')});
+['sens','pol'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(tab==='foto')analyzePhoto();else E.thr=null}));
+$('surf').addEventListener('change',()=>{if(tab==='foto')analyzePhoto()});
+['dir','linePos'].forEach(id=>$(id).addEventListener('input',()=>{labels();E.tracks=[];if(vid.paused)draw()}));
+function labels(){const v=+$('sens').value;$('sensO').textContent=v?(v>0?'+':'')+v:'padrão';$('lineO').textContent=$('linePos').value+'%'}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  const est=tab==='esteira';$('barFoto').hidden=est;$('barEst').hidden=!est;$('estOpts').hidden=!est;$('surfL').hidden=est;
+  $('teach').textContent=est?(E.teach?'Cancelar ensino':'Ensinar com as próximas 15 peças'):'Ensinar com esta foto';
+  $('teachHint').textContent=est?'Passe 15 peças boas do lote, uma de cada vez, pela linha.':'Coloque só peças boas do lote, espalhadas, sem encostar. Quanto mais peças (10 a 20), melhor.';
+  say('');setMode('info');
+  if(est){if(!vid.paused)vid.pause();$('play').textContent=E.W?'Continuar':'Pausar';if(E.W){cv.width=E.W;cv.height=E.H;ctx.drawImage(vid,0,0,E.W,E.H);draw()}else{cv.width=640;cv.height=360;ctx.fillStyle='#0c0e10';ctx.fillRect(0,0,640,360);ctx.fillStyle='#9aa3ad';ctx.font='600 18px Manrope,sans-serif';ctx.textAlign='center';ctx.fillText('Envie um vídeo ou abra a câmera',320,185)}}
+  else{if(!vid.paused)vid.pause();E.running=false;if(P.W)draw();else sample()}
+  renderLog([]);score()}));
+
+// ===== exemplo inicial: parafusos M8×16 e M6×16 sobre tapete, com régua =====
+function sample(){
+  const W=1200,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;const px=5;// 5 px por mm
+  x.fillStyle='#24272b';x.fillRect(0,0,W,H);for(let i=0;i<9000;i++){x.fillStyle=`rgba(255,255,255,${rnd()*.04})`;x.fillRect(rnd()*W,rnd()*H,2,2)}
+  x.fillStyle='#e9e4d6';x.fillRect(60,40,1060,60);x.fillStyle='#222';x.font='600 14px Manrope,sans-serif';
+  for(let mm=0;mm<=200;mm++){const X=80+mm*px,h=mm%10===0?26:mm%5===0?18:10;x.fillRect(X,40,1.2,h);if(mm%10===0)x.fillText(mm/10,X+3,92)}
+  const bolt=(cx,cy,a,d,s,len,k)=>{x.save();x.translate(cx,cy);x.rotate(a);const g=x.createLinearGradient(0,-s*px/2,0,s*px/2);g.addColorStop(0,'#9da3a8');g.addColorStop(.5,'#e6e9ec');g.addColorStop(1,'#8d9398');
+    x.fillStyle='rgba(0,0,0,.35)';x.fillRect(-k*px+4,-s*px/2+5,(k+len)*px,s*px);
+    x.fillStyle=g;x.fillRect(-k*px,-s*px*.58,k*px,s*px*1.16);x.fillStyle='#b9bec3';x.fillRect(0,-d*px/2,len*px,d*px);
+    x.strokeStyle='rgba(60,64,68,.55)';x.lineWidth=1.2;for(let t=1.25*px;t<len*px;t+=1.25*px){x.beginPath();x.moveTo(t,-d*px/2);x.lineTo(t-3,d*px/2);x.stroke()}x.restore()};
+  const pts=[];const list=[];for(let i=0;i<11;i++)list.push([8,13,16,5.3]);list.push([6,10,16,4],[6,10,16,4]);
+  for(const b of list){let p,ok=false;for(let tr=0;tr<400&&!ok;tr++){p={x:120+rnd()*960,y:200+rnd()*640};ok=pts.every(q=>(q.x-p.x)**2+(q.y-p.y)**2>130**2)}pts.push(p);bolt(p.x,p.y,rnd()*Math.PI*2,...b)}
+  loadPhoto(c.toDataURL(),'Exemplo: 11 M8×16 + 2 M6×16 (régua em cm)')}
+
+renderProf();labels();setMode('info');sample();
+
+
+}
+</script>
+</body>
+</html>
